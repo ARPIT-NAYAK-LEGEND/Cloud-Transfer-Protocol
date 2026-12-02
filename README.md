@@ -17,11 +17,11 @@
 [![Official Portal](https://img.shields.io/badge/Official%20Site-ctp.arpitnayak.tech-FF5B1F.svg)](https://ctp.arpitnayak.tech)
 [![Privacy & Terms](https://img.shields.io/badge/Legal-Privacy%20%26%20Terms-22c55e.svg)](https://ctp.arpitnayak.tech/privacy)
 [![C++20](https://img.shields.io/badge/Standard-C%2B%2B20-purple.svg)](https://en.cppreference.com/w/cpp/20)
-[![Release](https://img.shields.io/badge/Release-v2.6.2--pro-cyan.svg)](https://github.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/releases)
+[![Release](https://img.shields.io/badge/Release-v2.6.3--pro-cyan.svg)](https://github.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/releases)
 [![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-emerald.svg)](#installation--quick-start)
 [![Zero Disk Footprint](https://img.shields.io/badge/Storage-Zero%20Disk%20RAM%20Stream-orange.svg)](#-architecture--security)
 [![Encryption](https://img.shields.io/badge/Security-TLS%201.3%20%2F%20AES--256-cyan.svg)](#-architecture--security)
-[![TypeScript SDK](https://img.shields.io/badge/TypeScript%20SDK-v2.6.2-3178C6.svg)](sdk/typescript)
+[![TypeScript SDK](https://img.shields.io/badge/TypeScript%20SDK-v2.6.3-3178C6.svg)](sdk/typescript)
 
 </div>
 
@@ -99,8 +99,15 @@ UTP classifies surfaces into **Core Production MVP** (covered by automated CI bu
 curl -fsSL https://raw.githubusercontent.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/PROJECTS/install.sh | bash
 ```
 
-### Option 2: Instant Run with `npx` (No global install needed)
+### Option 2: Instant Install with `pip` or `npx`
 ```bash
+# Python / PyPI (installs `utp`, `ctp`, and `utpd` commands cleanly)
+pip install utp-engine
+# Or isolated via pipx / uv:
+pipx install utp-engine
+uv tool install utp-engine
+
+# Node.js / npx (no global install needed)
 npx utp-engine transfer
 ```
 
@@ -119,8 +126,11 @@ yay -S utp-bin
 # Windows (Scoop)
 scoop install https://raw.githubusercontent.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/PROJECTS/packaging/scoop/utp.json
 
-# NPM (Global)
+# NPM (Global CLI + Daemon)
 npm install -g utp-engine
+
+# PyPI (CLI + Daemon via pip)
+pip install utp-engine
 ```
 
 ### Option 4: Standalone Prebuilt Binaries (GitHub Releases)
@@ -358,7 +368,7 @@ stream_url = client.create_signed_stream_url("gdrive://movies/clip.mp4", downloa
 
 ```
    ┌────────────────────────────────────────────────────────────────────────┐
-   │                        UTP Core Engine v2.6.2                          │
+   │                        UTP Core Engine v2.6.3                          │
    │  ┌───────────────────────┐                  ┌───────────────────────┐  │
    │  │   Memory RAM Ring     │◀────────────────▶│ Adaptive ChunkPlanner │  │
    │  │   (Zero Local Disk)   │                  │ (RAM & Net Bounded)   │  │

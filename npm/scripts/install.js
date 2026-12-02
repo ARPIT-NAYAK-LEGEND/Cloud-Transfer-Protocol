@@ -25,7 +25,16 @@ function hasFile(p) {
 }
 
 // 1. If both binaries already exist in bin/, nothing to do
-if (hasFile(targetCliFile) && hasFile(targetDaemonFile)) {
+const WINDOWS_DLL_RE = /^[A-Za-z0-9_.+-]+\.dll$/i;
+function hasWindowsDlls(dir) {
+  try {
+    return fs.readdirSync(dir).some((entry) => WINDOWS_DLL_RE.test(entry));
+  } catch {
+    return false;
+  }
+}
+
+if (hasFile(targetCliFile) && hasFile(targetDaemonFile) && (platform !== 'win32' || hasWindowsDlls(targetDir))) {
   process.exit(0);
 }
 
@@ -46,6 +55,13 @@ if (hasFile(path.join(monorepoRoot, 'CMakeLists.txt'))) {
         fs.copyFileSync(daemonSrc, targetDaemonFile);
       }
     }
+    if (platform === 'win32') {
+      for (const entry of fs.readdirSync(monorepoRoot)) {
+        if (WINDOWS_DLL_RE.test(entry)) {
+          fs.copyFileSync(path.join(monorepoRoot, entry), path.join(targetDir, entry));
+        }
+      }
+    }
     if (hasFile(targetCliFile) && hasFile(targetDaemonFile)) {
       process.exit(0);
     }
@@ -55,7 +71,7 @@ if (hasFile(path.join(monorepoRoot, 'CMakeLists.txt'))) {
 }
 
 // 3. Download platform prebuilt release archive over HTTPS
-const VERSION = 'v2.6.2';
+const VERSION = 'v2.6.3';
 const REPO = 'ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol';
 let assetName = '';
 
@@ -207,6 +223,16 @@ download(url, archiveFile, MAX_REDIRECTS, (err) => {
         ? path.join(extractDir, daemonBinaryName)
         : path.join(extractDir, platform === 'win32' ? 'utp-server.exe' : 'utp-server');
       copyBinaryIfRegular(extractedDaemon, targetDaemonFile);
+
+      if (platform === 'win32') {
+        const resolvedTargetDir = path.resolve(targetDir);
+        for (const entry of fs.readdirSync(extractDir)) {
+          if (!WINDOWS_DLL_RE.test(entry)) continue;
+          const destDll = path.resolve(targetDir, entry);
+          if (path.dirname(destDll) !== resolvedTargetDir) continue;
+          copyBinaryIfRegular(path.join(extractDir, entry), destDll);
+        }
+      }
     } catch {
       // Silent fallback to local build instructions on runtime
     } finally {

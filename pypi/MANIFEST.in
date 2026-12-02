@@ -1,0 +1,7 @@
+include LICENSE
+include PRIVACY.md
+include SECURITY.md
+include README.md
+recursive-include utp_engine *.py
+prune tests
+global-exclude __pycache__ *.py[cod]

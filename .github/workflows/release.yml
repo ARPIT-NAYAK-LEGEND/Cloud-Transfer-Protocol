@@ -4,12 +4,14 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch: {}
 
 permissions:
   contents: write
 
 jobs:
   build-windows:
+    if: github.event_name == 'push'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -50,10 +52,50 @@ jobs:
             providers/webdav/webdav_provider.cpp \
             -o utpd.exe -lcurl -lssl -lcrypto -lws2_32 -lsqlite3
 
-      - name: Package Windows ZIP
+          cygpath -w /ucrt64/bin > .ucrt64_bin_path.txt
+
+      - name: Bundle Runtime DLLs, Package & Verify Windows ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path utp.exe, utpd.exe, LICENSE, README.md, PRIVACY.md, SECURITY.md -DestinationPath utp-windows-x64.zip
+          $ProgressPreference = 'SilentlyContinue'
+          $ucrtBin = (Get-Content .ucrt64_bin_path.txt -Raw).Trim()
+          Remove-Item .ucrt64_bin_path.txt -Force
+          $winDist = Join-Path $PWD "win_dist"
+          if (Test-Path $winDist) { Remove-Item -Recurse -Force $winDist }
+          New-Item -ItemType Directory -Path $winDist | Out-Null
+
+          foreach ($item in @("utp.exe", "utpd.exe", "LICENSE", "README.md", "PRIVACY.md", "SECURITY.md")) {
+            Copy-Item $item -Destination $winDist
+          }
+
+          $env:PYTHONPATH = Join-Path $PWD "pypi"
+          try {
+            python -c "import pathlib, sys; from utp_engine.installer import bundle_windows_runtime_dlls; dist = pathlib.Path(sys.argv[2]); dlls = bundle_windows_runtime_dlls([dist / 'utp.exe', dist / 'utpd.exe'], pathlib.Path(sys.argv[1]), dist); print(f'Bundled {len(dlls)} runtime DLLs:', ', '.join(dlls))" "$ucrtBin" "$winDist"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Windows runtime DLL bundling failed with exit code $LASTEXITCODE"
+            }
+          } finally {
+            Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+          }
+
+          Compress-Archive -Path "$winDist\*" -DestinationPath utp-windows-x64.zip
+          Remove-Item -Recurse -Force $winDist
+
+          # Standalone clean-PATH verification (no MSYS2 in PATH)
+          $smokeDir = Join-Path $env:RUNNER_TEMP "utp-win-smoke"
+          if (Test-Path $smokeDir) { Remove-Item -Recurse -Force $smokeDir }
+          Expand-Archive -Path utp-windows-x64.zip -DestinationPath $smokeDir
+          $origPath = $env:PATH
+          try {
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            & "$smokeDir\utp.exe" --help | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              throw "Standalone utp.exe --help failed without MSYS2 PATH (exit code $LASTEXITCODE)"
+            }
+          } finally {
+            $env:PATH = $origPath
+            Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
+          }
 
       - name: Upload Windows Asset
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -62,6 +104,7 @@ jobs:
           path: utp-windows-x64.zip
 
   build-linux:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -102,6 +145,7 @@ jobs:
             providers/common/http_client.cpp providers/local/local_provider.cpp providers/http/http_provider.cpp \
             -o test_runner -lcurl -lssl -lcrypto -lpthread -lsqlite3
           ./test_runner
+          ./utp --help > /dev/null
           rm -f test_runner utp.db
 
       - name: Package Linux tar.gz
@@ -115,6 +159,7 @@ jobs:
           path: utp-linux-x64.tar.gz
 
   build-macos:
+    if: github.event_name == 'push'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -150,6 +195,7 @@ jobs:
             providers/onedrive/onedrive_provider.cpp providers/s3/s3_provider.cpp \
             providers/webdav/webdav_provider.cpp \
             -o utpd -lcurl -lssl -lcrypto -lpthread -lsqlite3
+          ./utp --help > /dev/null
 
       - name: Package macOS tar.gz
         run: |
@@ -320,3 +366,34 @@ jobs:
           else
             echo "NPM_TOKEN secret not present; skipping npm publish"
           fi
+
+  publish-pypi:
+    needs: [build-windows, build-linux, build-macos, create-release]
+    if: always() && ((github.event_name == 'push' && needs.create-release.result == 'success') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/utp-engine
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Test & Build PyPI Package
+        run: |
+          python -m unittest discover -s pypi/tests -v
+          python -m pip install --upgrade build twine
+          python -m build pypi
+          python -m twine check pypi/dist/*
+
+      - name: Publish to PyPI via Trusted Publishing (OIDC)
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: pypi/dist/
