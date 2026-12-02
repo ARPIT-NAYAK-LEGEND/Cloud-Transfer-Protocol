@@ -1,6 +1,6 @@
 # Maintainer: Arpit Nayak <arpit@utp.cloud>
 pkgname=utp-bin
-pkgver=2.6.2
+pkgver=2.6.3
 pkgrel=1
 pkgdesc="Universal Cloud Transfer Protocol (UTP) - Direct 0-Disk High-Speed Cloud-to-Cloud Pipeline"
 arch=('x86_64' 'aarch64')
@@ -11,7 +11,7 @@ provides=('utp')
 conflicts=('utp')
 source_x86_64=("${url}/releases/download/v${pkgver}/utp-linux-x64.tar.gz")
 # Populated automatically by .github/workflows/release.yml from SHA256SUMS.txt on tag release (fail-closed checksum verification).
-sha256sums_x86_64=('fb8d769b008e46704533ab851a836e01505c54a2451843a4eb9256d9aa407952')
+sha256sums_x86_64=('2903426c98154bd677b2c5b0434f3d369db9c0dde9cfe2eae0f31fd547dc3e7e')
 
 package() {
     install -Dm755 "${srcdir}/utp" "${pkgdir}/usr/bin/utp"

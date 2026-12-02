@@ -1,12 +1,12 @@
 {
-  "version": "2.6.2",
+  "version": "2.6.3",
   "description": "Universal Cloud Transfer Protocol (UTP) - Direct 0-Disk High-Speed Cloud-to-Cloud Pipeline",
   "homepage": "https://github.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/releases/download/v2.6.2/utp-windows-x64.zip",
-      "hash": "306db64e8a25de2ffb3eca9e8ab069af3fb3f011c2dcdd1f5b66f5b73dc22d6f",
+      "url": "https://github.com/ARPIT-NAYAK-LEGEND/Cloud-Transfer-Protocol/releases/download/v2.6.3/utp-windows-x64.zip",
+      "hash": "c1e92a3f3d0c5bb10f46e08db3413316e3289282e43dd8dcc7bf962a58cf706a",
       "bin": [
         "utp.exe",
         "utpd.exe"
